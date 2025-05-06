@@ -3,7 +3,7 @@ const aiController=require('./../controller/ai.controller.js');
 const router=express.Router();
 
  try {
-    router.get('/get-response',aiController.getResponse);
+    router.post('/get-review',aiController.getReview);
  } catch (error) {
     console.error('Error in AI routes:', error);
     ({message:error});    
