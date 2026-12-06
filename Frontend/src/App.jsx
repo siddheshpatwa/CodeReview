@@ -1,4 +1,4 @@
-import { useState , useEffect, use } from 'react'
+import { useState, useEffect } from 'react'
 import "prismjs/themes/prism-tomorrow.css"
 import prism from "prismjs"
 import Editor from 'react-simple-code-editor'
@@ -8,18 +8,37 @@ import Markdown from 'react-markdown';
 import rehypeHighlight from "rehype-highlight";
 import "highlight.js/styles/github-dark.css";
 function App() {
- const [code ,setcode]= useState(`function sum(){
+ const [code, setCode] = useState(`function sum(){
               return 1 + 1;
               }`)
-  const [review , setreview]= useState('')
+  const [review, setReview] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
 useEffect(() => {
 prism.highlightAll()
 },[])
 async function reviewCode(){
-const response= await axios.post('http://localhost:3000/ai/get-review',{code})
-setreview(response.data.response.parts[0].text); // Access the 'text' from the first item in the 'parts' array
-console.log(response.data.response.parts[0].text
-)
+setIsLoading(true)
+setError('')
+try {
+  const response = await axios.post('http://localhost:3000/ai/get-review', { code })
+  if (typeof response.data.response !== 'string') {
+    throw new Error('Unexpected response from the review API')
+  }
+  setReview(response.data.response)
+} catch (requestError) {
+  const { code, message } = requestError.response?.data || {}
+  const status = requestError.response?.status
+  if (message) {
+    setError(`${code ? `${code}: ` : ''}${message}${status ? ` (HTTP ${status})` : ''}`)
+  } else if (requestError.request) {
+    setError('Unable to reach the review server. Check that the backend is running.')
+  } else {
+    setError(requestError.message || 'Unable to get a review')
+  }
+} finally {
+  setIsLoading(false)
+}
 }
   return (
     <>
@@ -28,27 +47,36 @@ console.log(response.data.response.parts[0].text
         <div className='code'>
         <Editor
   value={code}
-  onValueChange={code => setcode(code)}
+  onValueChange={value => setCode(value)}
   highlight={code => prism.highlight(code, prism.languages.javascript , 'javascript')}
   padding={10}
   style={{
     fontFamily: '"Fira code", "Fira Mono", monospace',
     fontSize: 16,
-    border: '1px solid #ddd',
-    borderRadius: '5px',
-    height: '100%',
-    width: '100%'
+    height: 'auto',
+    minHeight: '100%',
+    width: '100%',
+    overflow: 'visible'
   }}
 />
-
-          <div className='review' onClick={reviewCode}>review </div>
         </div>
+        <button className='review' onClick={reviewCode} disabled={isLoading}>
+  {isLoading ? 'Reviewing...' : 'Review'}
+        </button>
         </div>
       <div className="right">
-        {/* {review && <h2>Review</h2>} */}
-
-      <Markdown rehypePlugins={[ rehypeHighlight ]}>
-      {review || "No review yet."}</Markdown>
+        {error ? (
+          <p className="error" role="alert">{error}</p>
+        ) : isLoading ? (
+          <div className="loading" role="status" aria-live="polite">
+            <span className="spinner" aria-hidden="true" />
+            Getting your AI review...
+          </div>
+        ) : (
+          <Markdown rehypePlugins={[ rehypeHighlight ]}>
+            {review || 'No review yet.'}
+          </Markdown>
+        )}
       </div>
     </main>
     </>
