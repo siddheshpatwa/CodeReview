@@ -7,6 +7,8 @@ import axios from 'axios'
 import Markdown from 'react-markdown';
 import rehypeHighlight from "rehype-highlight";
 import "highlight.js/styles/github-dark.css";
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+
 function App() {
  const [code, setCode] = useState(`function sum(){
               return 1 + 1;
@@ -21,7 +23,7 @@ async function reviewCode(){
 setIsLoading(true)
 setError('')
 try {
-  const response = await axios.post('http://localhost:3000/ai/get-review', { code })
+  const response = await axios.post(`${API_BASE_URL}/ai/get-review`, { code })
   if (typeof response.data.response !== 'string') {
     throw new Error('Unexpected response from the review API')
   }
