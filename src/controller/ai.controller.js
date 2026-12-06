@@ -16,7 +16,10 @@ const getReview = async (req, res) => {
     res.send({ response });
   } catch (error) {
     console.error('AI controller error:', error);
-    res.status(500).json({ message: 'Internal server error' });
+    res.status(502).json({
+      code: 'AI_SERVICE_UNAVAILABLE',
+      message: 'AI review is unavailable right now. Please try again later.',
+    });
   }
 };
 
